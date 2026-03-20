@@ -1,0 +1,25 @@
+title: Condition Typo Example
+description: Rule where the condition references a selection name that doesnt exist
+author: DetLint Example
+date: 2024/06/01
+status: experimental
+
+logsource:
+    category: process_creation
+    product: windows
+
+detection:
+    selection_process:
+        Image|endswith: '\cmd.exe'
+    selection_args:
+        CommandLine|contains: '/c whoami'
+    condition: selection_process and selection_commands
+
+falsepositives:
+    - Admin scripts
+
+level: medium
+
+tags:
+    - attack.execution
+    - attack.t1059.003

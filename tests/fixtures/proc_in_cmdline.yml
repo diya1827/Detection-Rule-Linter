@@ -1,0 +1,23 @@
+title: PowerShell Detected in Command Line
+description: Detects powershell by searching for it in the command line string
+author: DetLint Example
+date: 2024/06/01
+status: experimental
+
+logsource:
+    category: process_creation
+    product: windows
+
+detection:
+    selection:
+        CommandLine|contains: 'powershell.exe'
+    condition: selection
+
+falsepositives:
+    - Scripts that reference powershell in arguments
+
+level: medium
+
+tags:
+    - attack.execution
+    - attack.t1059.001

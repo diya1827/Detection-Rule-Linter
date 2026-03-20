@@ -1,0 +1,25 @@
+title: Known Malware Hash Detection
+description: Detects a specific malware sample by SHA256 hash
+author: DetLint Example
+date: 2024/06/01
+status: experimental
+
+logsource:
+    category: process_creation
+    product: windows
+
+detection:
+    selection:
+        Hashes|contains:
+            - 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+            - 'a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a'
+    condition: selection
+
+falsepositives:
+    - Unknown
+
+level: critical
+
+tags:
+    - attack.execution
+    - attack.t1204.002

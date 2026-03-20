@@ -1,0 +1,24 @@
+title: CMD Execution from System32
+description: Detects cmd.exe execution using a hardcoded full path
+author: DetLint Example
+date: 2024/06/01
+status: experimental
+
+logsource:
+    category: process_creation
+    product: windows
+
+detection:
+    selection:
+        Image: 'C:\Windows\System32\cmd.exe'
+        CommandLine|contains: '/c'
+    condition: selection
+
+falsepositives:
+    - Legitimate batch scripts
+
+level: medium
+
+tags:
+    - attack.execution
+    - attack.t1059.003

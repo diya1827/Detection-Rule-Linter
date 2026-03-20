@@ -1,0 +1,9 @@
+title: Detect Mimikatz
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains: '*mimikatz*'
+    condition: selection
+level: low

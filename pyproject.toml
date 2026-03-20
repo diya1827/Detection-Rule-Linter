@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detlint"
+version = "0.1.0"
+description = "A static analysis tool for security detection rules"
+requires-python = ">=3.9"
+dependencies = [
+    "click>=8.0",
+    "ruamel.yaml>=0.18",
+    "rich>=13.0",
+]
+
+[project.scripts]
+detlint = "detlint.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

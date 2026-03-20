@@ -1,0 +1,35 @@
+title: Suspicious PowerShell Download Cradle
+description: Detects PowerShell commands commonly used to download and execute payloads from remote servers
+author: DetLint Example
+date: 2024/03/15
+status: experimental
+
+logsource:
+    category: process_creation
+    product: windows
+
+detection:
+    selection_process:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    selection_commands:
+        CommandLine|contains:
+            - 'Invoke-WebRequest'
+            - 'IWR'
+            - 'DownloadString'
+            - 'DownloadFile'
+            - 'Net.WebClient'
+    condition: selection_process and selection_commands
+
+falsepositives:
+    - Legitimate admin scripts that download tools from internal repositories
+    - Software deployment pipelines using PowerShell
+
+level: high
+
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command_and_control
+    - attack.t1105
