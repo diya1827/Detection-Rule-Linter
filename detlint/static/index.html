@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DetLint — Detection Rule Linter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: #0d1117;
+            color: #c9d1d9;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #21262d;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            font-size: 18px;
+            color: #58a6ff;
+        }
+
+        header span {
+            font-size: 13px;
+            color: #8b949e;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .panel-left {
+            border-right: 1px solid #21262d;
+        }
+
+        .panel-label {
+            font-size: 12px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            flex: 1;
+            background: #161b22;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            border-color: #58a6ff;
+        }
+
+        .btn-row {
+            margin-top: 12px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-lint {
+            background: #238636;
+            color: #fff;
+        }
+
+        .btn-lint:hover { background: #2ea043; }
+        .btn-lint:disabled { background: #21262d; color: #484f58; cursor: not-allowed; }
+
+        .btn-clear {
+            background: #21262d;
+            color: #c9d1d9;
+        }
+
+        .btn-clear:hover { background: #30363d; }
+
+        .btn-example {
+            background: #21262d;
+            color: #c9d1d9;
+        }
+
+        .btn-example:hover { background: #30363d; }
+
+        #report {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .score-box {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+            background: #161b22;
+            border: 1px solid #30363d;
+        }
+
+        .score-number {
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        .score-label {
+            font-size: 13px;
+            color: #8b949e;
+            margin-top: 4px;
+        }
+
+        .finding {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .finding-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .badge-critical { background: #da3633; color: #fff; }
+        .badge-error { background: #f85149; color: #fff; }
+        .badge-warning { background: #d29922; color: #fff; }
+        .badge-info { background: #388bfd; color: #fff; }
+
+        .finding-message {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .finding-suggestion {
+            font-size: 12px;
+            color: #8b949e;
+            margin-top: 6px;
+            padding-left: 12px;
+            border-left: 2px solid #30363d;
+        }
+
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #484f58;
+            font-size: 14px;
+        }
+
+        .score-green { color: #3fb950; }
+        .score-yellow { color: #d29922; }
+        .score-red { color: #f85149; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>DetLint</h1>
+        <span>Detection Rule Linter</span>
+    </header>
+
+    <div class="container">
+        <div class="panel panel-left">
+            <div class="panel-label">Sigma Rule (YAML)</div>
+            <textarea id="rule-input" placeholder="Paste your Sigma rule here..." spellcheck="false"></textarea>
+            <div class="btn-row">
+                <button class="btn-lint" id="btn-lint" onclick="lintRule()">Lint Rule</button>
+                <button class="btn-clear" onclick="clearAll()">Clear</button>
+                <button class="btn-example" onclick="loadExample()">Load Example</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-label">Report</div>
+            <div id="report">
+                <div class="placeholder">Paste a rule and click "Lint Rule"</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const EXAMPLE_RULE = `title: Detect Mimikatz
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains: '*mimikatz*'
+    condition: selection
+level: low`;
+
+        function loadExample() {
+            document.getElementById('rule-input').value = EXAMPLE_RULE;
+        }
+
+        function clearAll() {
+            document.getElementById('rule-input').value = '';
+            document.getElementById('report').innerHTML =
+                '<div class="placeholder">Paste a rule and click "Lint Rule"</div>';
+        }
+
+        async function lintRule() {
+            const input = document.getElementById('rule-input').value;
+            const btn = document.getElementById('btn-lint');
+            const report = document.getElementById('report');
+
+            if (!input.trim()) {
+                report.innerHTML = '<div class="placeholder">No rule to lint.</div>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Linting...';
+            report.innerHTML = '<div class="placeholder">Analyzing...</div>';
+
+            try {
+                const res = await fetch('/api/lint', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rule: input }),
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    report.innerHTML = `<div class="finding">
+                        <div class="finding-header"><span class="badge badge-error">Error</span></div>
+                        <div class="finding-message">${escapeHtml(err.detail || 'Unknown error')}</div>
+                    </div>`;
+                    return;
+                }
+
+                const data = await res.json();
+                renderReport(data);
+
+            } catch (e) {
+                report.innerHTML = `<div class="finding">
+                    <div class="finding-header"><span class="badge badge-error">Error</span></div>
+                    <div class="finding-message">Failed to connect to API: ${escapeHtml(e.message)}</div>
+                </div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lint Rule';
+            }
+        }
+
+        function renderReport(data) {
+            const report = document.getElementById('report');
+            let html = '';
+
+            // Score box
+            const scoreClass = data.score >= 70 ? 'score-green' :
+                               data.score >= 50 ? 'score-yellow' : 'score-red';
+
+            html += `<div class="score-box">
+                <div class="score-number ${scoreClass}">${data.score}</div>
+                <div class="score-label">out of 100</div>
+                ${data.rule ? `<div class="score-label" style="margin-top:8px">${escapeHtml(data.rule)}</div>` : ''}
+            </div>`;
+
+            // Findings
+            if (data.findings.length === 0) {
+                html += `<div class="finding">
+                    <div class="finding-message" style="color:#3fb950">All checks passed.</div>
+                </div>`;
+            } else {
+                for (const f of data.findings) {
+                    const badgeClass = 'badge-' + f.severity;
+                    html += `<div class="finding">
+                        <div class="finding-header">
+                            <span class="badge ${badgeClass}">${escapeHtml(f.severity)}</span>
+                            <span style="color:#484f58;font-size:11px">${escapeHtml(f.check_id)}</span>
+                        </div>
+                        <div class="finding-message">${escapeHtml(f.message)}</div>
+                        ${f.suggestion ? `<div class="finding-suggestion">${escapeHtml(f.suggestion)}</div>` : ''}
+                    </div>`;
+                }
+            }
+
+            report.innerHTML = html;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Allow Ctrl+Enter to lint
+        document.getElementById('rule-input').addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                lintRule();
+            }
+        });
+    </script>
+</body>
+</html>
