@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 detlint = "detlint.cli:main"
+detlint-coverage = "detlint.cli:coverage"
 
 [tool.setuptools.packages.find]
 where = ["."]
